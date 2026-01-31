@@ -1,0 +1,44 @@
+name: Build Laravel App
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, pdo, pdo_sqlite
+
+      - name: Install Laravel & Filament
+        run: |
+          # 1. Create Laravel Project
+          composer create-project laravel/laravel my-app
+          
+          # 2. Enter folder
+          cd my-app
+          
+          # 3. Install Filament & Shield
+          composer require filament/filament:"^3.2" -W
+          composer require bezhansalleh/filament-shield
+          composer require spatie/laravel-permission
+          
+          # 4. Install the Panel (Answer 'no' to star repo to avoid interaction)
+          php artisan filament:install --panels --no-interaction
+          
+          # 5. Run Shield Setup (Force yes)
+          php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider"
+          
+          # 6. Clear caches to ensure clean download
+          composer dump-autoload
+          
+      - name: Zip the Application
+        run: |
+          zip -r laravel-filament-app.zip my-app
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: laravel-filament-complete
+          path: laravel-filament-app.zip
+          retention-days: 1
